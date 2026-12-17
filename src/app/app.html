@@ -1,0 +1,212 @@
+<div class="page">
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1>Daily Tasks</h1>
+          <p class="subtitle">{{ todayLabel }}</p>
+        </div>
+        <div class="summary-pill">
+          <strong>{{ completedCount }}/{{ totalCount }}</strong> done
+        </div>
+      </div>
+
+      <div class="progress-track" aria-label="Task completion progress">
+        <div
+          class="progress-fill"
+          [class.all-done]="totalCount > 0 && completedCount === totalCount"
+          [style.width.%]="progressPercent"
+        ></div>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+      <div class="alert" role="alert">
+        <span>{{ errorMessage }}</span>
+        <button type="button" class="icon-btn" (click)="errorMessage = ''" aria-label="Dismiss error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    }
+
+    <form class="composer" (ngSubmit)="createTask()">
+      <div class="composer-main">
+        <input
+          type="text"
+          [(ngModel)]="newTitle"
+          name="title"
+          placeholder="What needs to get done?"
+          required
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-primary" [disabled]="!newTitle.trim() || isSaving">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
+          <span>{{ isSaving ? 'Adding...' : 'Add Task' }}</span>
+        </button>
+      </div>
+      <div class="composer-meta">
+        <input
+          type="text"
+          [(ngModel)]="newDescription"
+          name="description"
+          placeholder="Add notes (optional)"
+          autocomplete="off"
+        />
+        <input
+          type="date"
+          [(ngModel)]="newDueDate"
+          name="dueDate"
+          aria-label="Due date"
+        />
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+        <button type="button" [class.active]="filter === 'all'" (click)="filter = 'all'">
+          All <span>{{ totalCount }}</span>
+        </button>
+        <button type="button" [class.active]="filter === 'active'" (click)="filter = 'active'">
+          Active <span>{{ activeCount }}</span>
+        </button>
+        <button type="button" [class.active]="filter === 'completed'" (click)="filter = 'completed'">
+          Done <span>{{ completedCount }}</span>
+        </button>
+      </div>
+
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          name="search"
+          placeholder="Search tasks..."
+        />
+      </label>
+    </div>
+
+    @if (isLoading) {
+      <div class="empty-state">
+        <p class="empty-title">Loading your tasks...</p>
+      </div>
+    } @else {
+      <ul class="task-list">
+        @for (task of filteredTasks; track task.id ?? $index) {
+          <li class="task-card" [class.done]="task.completed">
+            @if (editingId !== null && editingId === task.id) {
+              <form class="edit-form" (ngSubmit)="saveEdit(task)">
+                <input
+                  type="text"
+                  [(ngModel)]="editTitle"
+                  name="editTitle"
+                  placeholder="Task title"
+                  required
+                  (keyup.escape)="cancelEdit()"
+                />
+                <input
+                  type="text"
+                  [(ngModel)]="editDescription"
+                  name="editDescription"
+                  placeholder="Notes (optional)"
+                  (keyup.escape)="cancelEdit()"
+                />
+                <div class="edit-footer">
+                  <input
+                    type="date"
+                    [(ngModel)]="editDueDate"
+                    name="editDueDate"
+                    aria-label="Edit due date"
+                  />
+                  <div class="edit-buttons">
+                    <button type="button" class="btn-ghost" (click)="cancelEdit()">Cancel</button>
+                    <button type="submit" class="btn-primary small" [disabled]="!editTitle.trim()">Save</button>
+                  </div>
+                </div>
+              </form>
+            } @else {
+              <label class="check-wrap">
+                <input
+                  type="checkbox"
+                  class="sr-only"
+                  [checked]="task.completed"
+                  (change)="toggleComplete(task)"
+                />
+                <span class="check-box" aria-hidden="true">
+                  @if (task.completed) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      <path d="m5 12 5 5L20 7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                </span>
+                <span class="sr-only">Mark {{ task.title }} as {{ task.completed ? 'active' : 'completed' }}</span>
+              </label>
+
+              <div class="task-body">
+                <div class="task-title">{{ task.title }}</div>
+                @if (task.description) {
+                  <p class="task-desc">{{ task.description }}</p>
+                }
+                <div class="task-meta">
+                  <span class="due-badge" [attr.data-status]="getDueStatus(task)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="17" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+                    </svg>
+                    {{ formatDueDate(task.dueDate) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="task-actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="startEdit(task)"
+                  title="Edit task"
+                  aria-label="Edit task"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn danger"
+                  (click)="removeTask(task.id)"
+                  title="Delete task"
+                  aria-label="Delete task"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8.5 12.5 2.5 2.5 4.5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            @if (tasks.length === 0) {
+              <p class="empty-title">No tasks yet</p>
+              <p class="empty-sub">Add your first task above to get started.</p>
+            } @else {
+              <p class="empty-title">No matching tasks</p>
+              <p class="empty-sub">Try clearing your search or switching tabs.</p>
+              <button type="button" class="btn-ghost" (click)="clearFilters()">Clear filters</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </main>
+</div>
