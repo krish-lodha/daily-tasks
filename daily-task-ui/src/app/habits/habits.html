@@ -1,0 +1,376 @@
+<header class="habits-header">
+  <div>
+    <h1>Habits</h1>
+    <p class="subtitle">{{ todayLabel }} &bull; Track routines, categories, and streaks</p>
+  </div>
+
+  <button type="button" class="btn-add" (click)="showForm ? cancelForm() : openNewForm()">
+    @if (showForm && editingHabitId === null) {
+      <span>Close Form</span>
+    } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+      </svg>
+      <span>New Habit</span>
+    }
+  </button>
+</header>
+
+<!-- Summary KPIs -->
+<section class="kpi-grid" aria-label="Habit statistics">
+  <div class="kpi-card">
+    <span class="kpi-label">Done Today</span>
+    <strong class="kpi-value">{{ doneTodayCount }} / {{ eligibleTodayCount }}</strong>
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="todayProgressPercent"></div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Active Habits</span>
+    <strong class="kpi-value">{{ activeHabits.length }}</strong>
+    <span class="kpi-hint">{{ pausedCount }} paused &bull; {{ endedCount }} ended</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Top Current Streak</span>
+    <strong class="kpi-value">{{ topCurrentStreak }}</strong>
+    <span class="kpi-hint">consecutive periods</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Total Check-ins</span>
+    <strong class="kpi-value">{{ totalAllCheckIns }}</strong>
+    <span class="kpi-hint">saved in MySQL</span>
+  </div>
+</section>
+
+<!-- Error Alert -->
+@if (errorMessage) {
+  <div class="alert" role="alert">
+    <span>{{ errorMessage }}</span>
+    <button type="button" class="icon-btn" (click)="errorMessage = ''" aria-label="Dismiss error">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+}
+
+<!-- Add / Edit Habit Form -->
+@if (showForm) {
+  <form class="habit-form" (ngSubmit)="saveHabit()">
+    <div class="form-head">
+      <h2>{{ editingHabitId !== null ? 'Edit Habit' : 'Create a New Habit' }}</h2>
+      @if (editingHabitId !== null) {
+        <span class="editing-pill">Editing #{{ editingHabitId }}</span>
+      }
+    </div>
+
+    <div class="form-grid">
+      <label class="field span-2">
+        <span>Habit Name *</span>
+        <input
+          type="text"
+          [(ngModel)]="formName"
+          name="habitName"
+          placeholder="e.g., Morning Run, Read 20 Pages, Practice Java"
+          required
+          maxlength="120"
+          autocomplete="off"
+        />
+      </label>
+
+      <label class="field">
+        <span>Category</span>
+        <select [(ngModel)]="formCategory" name="habitCategory">
+          @for (cat of categories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Frequency</span>
+        <select [(ngModel)]="formFrequency" name="habitFrequency">
+          @for (freq of frequencies; track freq) {
+            <option [value]="freq">{{ freq }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Priority</span>
+        <select [(ngModel)]="formPriority" name="habitPriority">
+          @for (prio of priorities; track prio) {
+            <option [value]="prio">{{ prio }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Target Check-ins <small>(optional)</small></span>
+        <input
+          type="number"
+          [(ngModel)]="formTargetDays"
+          name="habitTargetDays"
+          min="1"
+          max="3650"
+          placeholder="e.g., 30"
+        />
+      </label>
+
+      <label class="field">
+        <span>Start Date</span>
+        <input type="date" [(ngModel)]="formStartDate" name="habitStartDate" required />
+      </label>
+
+      <label class="field">
+        <span>End Date <small>(optional)</small></span>
+        <input type="date" [(ngModel)]="formEndDate" name="habitEndDate" />
+      </label>
+
+      <label class="field span-full">
+        <span>Description / Motivation <small>(optional)</small></span>
+        <textarea
+          [(ngModel)]="formDescription"
+          name="habitDescription"
+          rows="2"
+          maxlength="500"
+          placeholder="Why does this habit matter? Add cues, timing, or rules..."
+        ></textarea>
+      </label>
+    </div>
+
+    <div class="form-footer">
+      <label class="active-toggle">
+        <input type="checkbox" [(ngModel)]="formActive" name="habitActive" />
+        <span>Habit is active</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" (click)="cancelForm()">Cancel</button>
+        <button type="submit" class="btn-add" [disabled]="!formName.trim() || isSaving">
+          {{ isSaving ? 'Saving...' : editingHabitId !== null ? 'Save Changes' : 'Create Habit' }}
+        </button>
+      </div>
+    </div>
+  </form>
+}
+
+<!-- Category Chips -->
+<div class="category-strip" role="tablist" aria-label="Filter by category">
+  <button
+    type="button"
+    class="cat-chip"
+    [class.active]="categoryFilter === 'All'"
+    (click)="categoryFilter = 'All'"
+  >
+    All Categories
+  </button>
+  @for (cat of categories; track cat) {
+    <button
+      type="button"
+      class="cat-chip"
+      [attr.data-cat]="getCategoryClass(cat)"
+      [class.active]="categoryFilter === cat"
+      (click)="categoryFilter = cat"
+    >
+      <span class="cat-dot" aria-hidden="true"></span>
+      {{ cat }}
+    </button>
+  }
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="filter-tabs" role="tablist" aria-label="Filter by status">
+    <button type="button" [class.active]="statusFilter === 'all'" (click)="statusFilter = 'all'">
+      All ({{ habits.length }})
+    </button>
+    <button type="button" [class.active]="statusFilter === 'active'" (click)="statusFilter = 'active'">
+      Active ({{ activeHabits.length }})
+    </button>
+    <button type="button" [class.active]="statusFilter === 'paused'" (click)="statusFilter = 'paused'">
+      Paused ({{ pausedCount }})
+    </button>
+    <button type="button" [class.active]="statusFilter === 'ended'" (click)="statusFilter = 'ended'">
+      Ended ({{ endedCount }})
+    </button>
+  </div>
+
+  <div class="toolbar-right">
+    <label class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+      </svg>
+      <input
+        type="search"
+        [(ngModel)]="searchQuery"
+        name="habitSearch"
+        placeholder="Search habits..."
+      />
+    </label>
+
+    <select class="sort-select" [(ngModel)]="sortBy" name="habitSort" aria-label="Sort habits">
+      <option value="newest">Sort: Newest</option>
+      <option value="streak">Sort: Top Streak</option>
+      <option value="priority">Sort: Priority</option>
+      <option value="endDate">Sort: End Date</option>
+    </select>
+  </div>
+</div>
+
+<!-- Habit Cards -->
+@if (isLoading) {
+  <div class="empty-state">
+    <p class="empty-title">Loading your habits...</p>
+  </div>
+} @else {
+  <ul class="habit-list">
+    @for (habit of filteredHabits; track habit.id ?? $index) {
+      <li
+        class="habit-card"
+        [class.paused]="!habit.active"
+        [class.done-today]="isCompletedOn(habit, todayStr) && habit.active"
+      >
+        <div class="habit-top">
+          <div class="habit-info">
+            <div class="pill-row">
+              <span class="cat-badge" [attr.data-cat]="getCategoryClass(habit.category)">
+                <span class="cat-dot" aria-hidden="true"></span>
+                {{ habit.category }}
+              </span>
+              <span class="meta-pill">{{ habit.frequency }}</span>
+              <span class="prio-pill" [attr.data-prio]="habit.priority.toLowerCase()">
+                {{ habit.priority }}
+              </span>
+              @if (!habit.active) {
+                <span class="state-pill paused">Paused</span>
+              } @else if (isEnded(habit)) {
+                <span class="state-pill ended">Ended</span>
+              } @else if (isUpcoming(habit)) {
+                <span class="state-pill upcoming">Upcoming</span>
+              }
+            </div>
+
+            <h3 class="habit-name">{{ habit.name }}</h3>
+            @if (habit.description) {
+              <p class="habit-desc">{{ habit.description }}</p>
+            }
+
+            <div class="date-row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="17" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+              </svg>
+              <span>{{ getDateRangeLabel(habit) }}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="checkin-btn"
+            [class.checked]="isCompletedOn(habit, todayStr)"
+            [disabled]="!canCheckInDate(habit, todayStr)"
+            (click)="toggleDay(habit, todayStr)"
+          >
+            @if (isCompletedOn(habit, todayStr)) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <path d="m5 12 5 5L20 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            }
+            <span>{{ getTodayButtonLabel(habit) }}</span>
+          </button>
+        </div>
+
+        <!-- 7-Day Interactive Strip + Stats -->
+        <div class="habit-middle">
+          <div class="week-strip" aria-label="Last 7 days check-ins">
+            @for (day of last7Days; track day.dateStr) {
+              <button
+                type="button"
+                class="day-cell"
+                [class.checked]="isCompletedOn(habit, day.dateStr)"
+                [class.today]="day.isToday"
+                [class.unscheduled]="!isDayScheduled(day.dateStr, habit.frequency)"
+                [disabled]="!canCheckInDate(habit, day.dateStr)"
+                [title]="day.dateStr"
+                (click)="toggleDay(habit, day.dateStr)"
+              >
+                <span class="day-label">{{ day.weekday }}</span>
+                <span class="day-num">{{ day.dayNum }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="habit-stats">
+            <div>
+              <strong>{{ habit.currentStreak ?? 0 }}{{ getStreakUnit(habit.frequency) }}</strong>
+              <span>Current Streak</span>
+            </div>
+            <div>
+              <strong>{{ habit.bestStreak ?? 0 }}{{ getStreakUnit(habit.frequency) }}</strong>
+              <span>Best Streak</span>
+            </div>
+            <div>
+              <strong>{{ habit.totalCheckIns ?? 0 }}</strong>
+              <span>Check-ins</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Goal Progress Bar -->
+        @if (getGoalTarget(habit); as goal) {
+          <div class="goal-wrap">
+            <div class="goal-label">
+              <span>Goal Progress</span>
+              <span>{{ habit.totalCheckIns ?? 0 }} / {{ goal }} ({{ getGoalPercent(habit) }}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="getGoalPercent(habit)"></div>
+            </div>
+          </div>
+        }
+
+        <!-- Footer Actions -->
+        <div class="habit-actions">
+          <button type="button" class="action-btn" (click)="togglePause(habit)">
+            {{ habit.active ? 'Pause' : 'Resume' }}
+          </button>
+          <button type="button" class="action-btn" (click)="startEdit(habit)">Edit</button>
+
+          @if (confirmDeleteId === habit.id) {
+            <button type="button" class="action-btn danger-solid" (click)="deleteHabit(habit.id)">
+              Confirm Delete
+            </button>
+            <button type="button" class="action-btn" (click)="confirmDeleteId = null">
+              Cancel
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="action-btn danger"
+              (click)="confirmDeleteId = habit.id ?? null"
+            >
+              Delete
+            </button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" stroke-linecap="round" />
+          <circle cx="12" cy="12" r="4" />
+        </svg>
+        @if (habits.length === 0) {
+          <p class="empty-title">No habits tracked yet</p>
+          <p class="empty-sub">Use the form above to add your first daily or weekly habit.</p>
+        } @else {
+          <p class="empty-title">No matching habits</p>
+          <p class="empty-sub">Try resetting your category, status, or search filter.</p>
+          <button type="button" class="btn-ghost" (click)="clearFilters()">Clear filters</button>
+        }
+      </li>
+    }
+  </ul>
+}
