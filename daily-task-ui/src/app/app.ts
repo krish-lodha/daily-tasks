@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Habits } from './habits/habits';
@@ -115,7 +116,7 @@ export class App implements OnInit {
       error: err => {
         console.error('Failed to load tasks:', err);
         this.isLoading = false;
-        this.errorMessage = 'Could not connect to Spring Boot at http://localhost:8080/api/tasks.';
+        this.errorMessage = `Could not connect to Spring Boot at ${environment.apiBaseUrl}/api/tasks.`;
         this.cdr.markForCheck();
       }
     });

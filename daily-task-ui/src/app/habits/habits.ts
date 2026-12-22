@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -182,7 +183,7 @@ export class Habits implements OnInit {
       error: err => {
         console.error('Failed to load habits:', err);
         this.isLoading = false;
-        this.errorMessage = 'Could not connect to Spring Boot at http://localhost:8080/api/habits.';
+        this.errorMessage = `Could not connect to Spring Boot at ${environment.apiBaseUrl}/api/habits.`;
         this.cdr.markForCheck();
       }
     });
