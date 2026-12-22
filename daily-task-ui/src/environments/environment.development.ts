@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'http://localhost:8080'
+  apiBaseUrl: 'https://daily-tasks-todo.onrender.com'
 };
