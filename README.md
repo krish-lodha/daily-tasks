@@ -1,59 +1,29 @@
-# DailyTaskUi
+✨ Features
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.33.
+A HabitNow-style full-stack daily task and habit management web application built with Angular, Spring Boot, and TiDB Cloud—designed for clean daily tracking across desktop and mobile.
 
-## Development server
+📝 Task Management
 
-To start a local development server, run:
+Create, View & Manage Tasks: Quickly add tasks with a title, optional notes/description, and a target date.
 
-```bash
-ng serve
-```
+Completion Tracking: Toggle tasks as completed with a live progress bar and completion percentage (e.g., 0 / 0 Completed (0%)).
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Smart Filtering: Switch effortlessly between All, Active, and Completed task views with live counts.
 
-## Code scaffolding
+Real-Time Search: Filter your task list instantly using the search bar.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+🔁 Habit Tracking
 
-```bash
-ng generate component component-name
-```
+Dedicated Habits Tab: Seamlessly switch between Tasks and Habits from the top navigation toggle.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Cloud-Persisted Check-Ins: Track recurring habits with persistent completion history stored in the database.
 
-```bash
-ng generate --help
-```
+🎨 UI & Themes
 
-## Building
+Multiple Color Themes: Instantly switch between Clean Light, Dark Mode, and Warm Cream.
 
-To build the project run:
+Responsive & PWA-Ready: Clean, minimal interface built to work smoothly on both desktop browsers and mobile devices.
 
-```bash
-ng build
-```
+Clear Error Feedback: Dismissible status banners notify you immediately if the backend API is unreachable or waking up.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
